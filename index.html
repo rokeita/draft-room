@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Draft Room — VALORANT Scouting</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edf0f3;
+        --surface: #ffffff;
+        --surface-2: #e4eaf0;
+        --surface-3: #d7dfe8;
+        --ink: #0f1923;
+        --ink-2: #3d4f61;
+        --muted: #64798c;
+        --line: #d3dce4;
+        --line-strong: #b9c7d3;
+        --blue: #006fb8;
+        --blue-ink: #ffffff;
+        --red: #d92c3c;
+        --green: #0e7a52;
+        --green-bg: #dff3ea;
+        --red-bg: #fbe3e6;
+        --amber: #9a6700;
+        --amber-bg: #fdf0d3;
+        --chip: #e8eef4;
+        --shadow-card: 0 1px 2px oklch(0 0 0 / 0.06), 0 8px 24px -12px oklch(0 0 0 / 0.18);
+        --radius: 16px;
+        --radius-s: 10px;
+        --bottom-pad: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #090e13;
+          --surface: #101922;
+          --surface-2: #16222e;
+          --surface-3: #1e2e3e;
+          --ink: #e9eff5;
+          --ink-2: #b9c9d8;
+          --muted: #8499ac;
+          --line: #22303f;
+          --line-strong: #31465a;
+          --blue: #3db2f2;
+          --blue-ink: #06121c;
+          --red: #ff5c6c;
+          --green: #34c98e;
+          --green-bg: #0f2e22;
+          --red-bg: #3a1620;
+          --amber: #e8a93d;
+          --amber-bg: #33270e;
+          --chip: #1a2836;
+          --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 10px 28px -14px oklch(0 0 0 / 0.7);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        padding-bottom: var(--bottom-pad);
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, summary { min-height: 2.25rem; }
+      button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      button:not(:disabled):active { scale: 0.96; }
+      button { transition-property: scale, background-color, color, border-color; transition-duration: 150ms; transition-timing-function: ease-out; }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+      /* ---------- brief header ---------- */
+      .brief { background: var(--ink); color: var(--bg); }
+      @media (prefers-color-scheme: dark) { .brief { background: #0d141c; color: var(--ink); border-bottom: 1px solid var(--line); } }
+      .brief-inner { padding: 22px 0 18px; }
+      .brief-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+        padding: 5px 10px; border-radius: 999px; border: 1px solid transparent;
+      }
+      .pill-live { background: var(--surface-2); color: var(--ink-2); }
+      .pill-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+      .pill-deadline { background: var(--amber-bg); color: var(--amber); }
+      .brief h1 {
+        font-family: "Oswald", sans-serif; font-weight: 700; text-transform: uppercase;
+        font-size: clamp(30px, 6vw, 52px); line-height: 1.04; letter-spacing: 0.01em; margin: 0 0 8px;
+      }
+      .brief h1 .accent { color: var(--blue); }
+      @media (prefers-color-scheme: light) { .brief h1 .accent { color: #4fc3f7; } }
+      .brief p.lede { margin: 0; max-width: 62ch; font-size: 15.5px; opacity: 0.88; }
+      .brief-facts { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 16px; }
+      .fact { min-width: 120px; }
+      .fact .k { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; opacity: 0.62; }
+      .fact .v { font-family: "Oswald", sans-serif; font-size: 19px; font-weight: 600; text-transform: uppercase; }
+
+      /* ---------- tabs ---------- */
+      .tabbar {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--bg); border-bottom: 1px solid var(--line);
+      }
+      .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; }
+      .tab {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+        border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14px;
+        display: inline-flex; align-items: center; gap: 7px;
+      }
+      .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      @media (prefers-color-scheme: dark) { .tab[aria-selected="true"] { background: var(--blue); color: var(--blue-ink); border-color: var(--blue); } }
+      .tab .count {
+        font-family: "IBM Plex Mono", monospace; font-size: 12px; font-weight: 700;
+        background: var(--red); color: #fff; border-radius: 999px; padding: 1px 7px;
+      }
+      .tab[aria-selected="true"] .count { background: var(--red); color: #fff; }
+      @media (hover: hover) { .tab:hover { border-color: var(--line-strong); } }
+
+      main { padding: 22px 0 40px; }
+      .view[hidden] { display: none; }
+      .view-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 14px; }
+      .view-head h2 { font-family: "Oswald", sans-serif; font-size: 24px; font-weight: 600; text-transform: uppercase; margin: 0; }
+      .view-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+      /* ---------- filter chips ---------- */
+      .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+      .fchip {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+        border-radius: var(--radius-s); padding: 6px 12px; font-size: 13.5px; font-weight: 600;
+      }
+      .fchip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--blue-ink); }
+      @media (hover: hover) { .fchip:hover { border-color: var(--line-strong); } }
+      .filters .sep { width: 100%; height: 0; }
+
+      /* ---------- match rows ---------- */
+      .match {
+        background: var(--surface); border: 1px solid transparent; box-shadow: var(--shadow-card);
+        border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px;
+      }
+      .match.final { outline: 2px solid var(--amber); outline-offset: -2px; }
+      .match-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-bottom: 8px; }
+      .match-meta .date { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+      .stage-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; background: var(--chip); color: var(--ink-2); border-radius: 6px; padding: 2px 7px; }
+      .stage-tag.playoff { background: var(--amber-bg); color: var(--amber); }
+      .match-line { display: flex; align-items: center; gap: 10px; }
+      .team-name { font-family: "Oswald", sans-serif; font-size: 19px; font-weight: 600; text-transform: uppercase; flex: 1; min-width: 0; }
+      .team-name.right { text-align: right; }
+      .team-name.loser { color: var(--muted); font-weight: 500; }
+      .series-score { font-family: "IBM Plex Mono", monospace; font-size: 24px; font-weight: 700; white-space: nowrap; }
+      .series-score .dash { color: var(--muted); margin: 0 2px; }
+      .maps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .map-chip {
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px;
+        background: var(--surface-2); border-radius: 8px; padding: 4px 9px; white-space: nowrap;
+      }
+      .map-chip b { font-weight: 700; }
+      .map-chip .w { color: var(--green); font-weight: 700; }
+      .map-chip .l { color: var(--red); font-weight: 700; }
+
+      /* ---------- cards & grids ---------- */
+      .grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+      @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+      @media (min-width: 980px) { .grid.cols3 { grid-template-columns: 1fr 1fr 1fr; } .grid { grid-template-columns: 1fr 1fr; } }
+      .card {
+        background: var(--surface); border: 1px solid transparent; box-shadow: var(--shadow-card);
+        border-radius: var(--radius); padding: 16px;
+      }
+      .card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+      .monogram {
+        width: 46px; height: 46px; border-radius: 12px; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        font-family: "Oswald", sans-serif; font-weight: 700; font-size: 15px; color: #fff;
+        letter-spacing: 0.02em;
+      }
+      .card-head h3 { font-family: "Oswald", sans-serif; font-size: 20px; font-weight: 600; text-transform: uppercase; margin: 0; line-height: 1.15; }
+      .card-head .sub { font-size: 13px; color: var(--muted); }
+      .place-badge { margin-left: auto; text-align: right; flex: none; }
+      .place-badge .p { font-family: "Oswald", sans-serif; font-size: 18px; font-weight: 700; }
+      .place-badge .pr { font-size: 12px; color: var(--muted); font-family: "IBM Plex Mono", monospace; }
+      .stat-row { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; color: var(--ink-2); margin-bottom: 10px; }
+      .stat-row b { color: var(--ink); font-family: "IBM Plex Mono", monospace; }
+      .form { display: inline-flex; gap: 4px; vertical-align: middle; }
+      .form span {
+        width: 22px; height: 22px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+        display: inline-flex; align-items: center; justify-content: center; font-family: "IBM Plex Mono", monospace;
+      }
+      .form .fw { background: var(--green-bg); color: var(--green); }
+      .form .fl { background: var(--red-bg); color: var(--red); }
+      .roster { font-size: 13.5px; color: var(--ink-2); margin: 0 0 12px; }
+      .roster b { color: var(--ink); }
+
+      /* map bars */
+      .mapbars { margin-top: 4px; }
+      .mapbar { display: grid; grid-template-columns: 74px 1fr 64px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+      .mapbar .mn { font-weight: 600; }
+      .mapbar .track { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+      .mapbar .fill { height: 100%; border-radius: 99px; background: var(--blue); }
+      .mapbar .fill.strong { background: var(--green); }
+      .mapbar .fill.weak { background: var(--red); }
+      .mapbar .mv { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); text-align: right; }
+      .callout { font-size: 13.5px; background: var(--surface-2); border-radius: var(--radius-s); padding: 9px 12px; margin-top: 10px; }
+      .callout b { font-weight: 700; }
+
+      /* ---------- buttons ---------- */
+      .btn {
+        border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+        border-radius: var(--radius-s); padding: 8px 14px; font-weight: 600; font-size: 14px;
+        display: inline-flex; align-items: center; gap: 7px; min-height: 2.5rem;
+      }
+      .btn.primary { background: var(--blue); border-color: var(--blue); color: var(--blue-ink); }
+      .btn.added { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+      .btn.small { min-height: 2.25rem; padding: 6px 11px; font-size: 13.5px; }
+      @media (hover: hover) { .btn:hover { border-color: var(--ink-2); } .btn.primary:hover { border-color: var(--blue); filter: brightness(1.07); } }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+      /* ---------- players ---------- */
+      .threat { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+      .threat.severe { background: var(--red-bg); color: var(--red); }
+      .threat.high { background: var(--amber-bg); color: var(--amber); }
+      .threat.watch { background: var(--chip); color: var(--ink-2); }
+      .player-stats { list-style: none; margin: 0 0 4px; padding: 0; }
+      .player-stats li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+      .player-stats li:last-child { border-bottom: none; }
+      .player-stats .k { color: var(--muted); }
+      .player-stats .v { font-family: "IBM Plex Mono", monospace; font-weight: 600; text-align: right; }
+      .note { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; }
+
+      /* ---------- h2h ---------- */
+      .h2h-pick { display: grid; gap: 10px; grid-template-columns: 1fr; margin-bottom: 16px; }
+      @media (min-width: 640px) { .h2h-pick { grid-template-columns: 1fr auto 1fr; align-items: end; } }
+      label.flabel { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+      select {
+        width: 100%; min-height: 2.75rem; border: 1px solid var(--line-strong); border-radius: var(--radius-s);
+        background: var(--surface); padding: 8px 12px; font-weight: 600;
+      }
+      .versus { font-family: "Oswald", sans-serif; font-weight: 700; font-size: 20px; text-align: center; padding-bottom: 8px; color: var(--muted); }
+      .h2h-summary { display: grid; gap: 12px; grid-template-columns: 1fr; margin-bottom: 12px; }
+      @media (min-width: 640px) { .h2h-summary { grid-template-columns: repeat(3, 1fr); } }
+      .big-stat { background: var(--surface); border: 1px solid transparent; box-shadow: var(--shadow-card); border-radius: var(--radius); padding: 14px 16px; text-align: center; }
+      .big-stat .n { font-family: "Oswald", sans-serif; font-size: 30px; font-weight: 700; }
+      .big-stat .t { font-size: 12px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+
+      /* ---------- watchlist ---------- */
+      .wl-item { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface); border: 1px solid transparent; box-shadow: var(--shadow-card); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 10px; }
+      .wl-item .who { flex: 1; min-width: 160px; }
+      .wl-item .who b { font-family: "Oswald", sans-serif; text-transform: uppercase; font-size: 17px; }
+      .wl-item .who .sub { font-size: 13px; color: var(--muted); display: block; }
+      .wl-item select { width: auto; min-height: 2.5rem; }
+      .empty { text-align: center; padding: 36px 16px; color: var(--muted); background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-card); border: 1px solid transparent; }
+      .empty b { color: var(--ink); display: block; font-family: "Oswald", sans-serif; font-size: 19px; text-transform: uppercase; margin-bottom: 4px; }
+      .scope-note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+
+      /* ---------- data / grid ---------- */
+      .codebox {
+        background: #0d141c; color: #c9e4f7; border-radius: var(--radius-s);
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; line-height: 1.65;
+        padding: 14px 16px; overflow-x: auto; white-space: pre; margin: 10px 0;
+      }
+      .codebox .cm { color: #6f8ca3; }
+      .codebox .kw { color: #7fd0ff; }
+      .log {
+        font-family: "IBM Plex Mono", monospace; font-size: 12.5px; background: var(--surface-2);
+        border-radius: var(--radius-s); padding: 10px 12px; min-height: 42px; white-space: pre-wrap; word-break: break-word;
+      }
+      .src-list { list-style: none; margin: 0; padding: 0; }
+      .src-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+      .src-list li:last-child { border-bottom: none; }
+      .src-list a { color: var(--blue); font-weight: 600; word-break: break-all; }
+      .src-list .what { color: var(--muted); display: block; font-size: 13px; }
+
+      footer { border-top: 1px solid var(--line); padding: 20px 0 28px; color: var(--muted); font-size: 13px; }
+      footer .cols { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+      .toast {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: calc(var(--bottom-pad) + 16px); z-index: 50;
+        background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14px;
+        border-radius: 999px; padding: 10px 18px; box-shadow: var(--shadow-card);
+        opacity: 0; pointer-events: none; transition-property: opacity; transition-duration: 200ms; transition-timing-function: ease-out;
+        max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.show { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <header class="brief">
+      <div class="wrap brief-inner">
+        <div class="brief-top">
+          <span class="pill pill-live"><span class="dot"></span> Public snapshot · GRID hook stubbed</span>
+          <span class="pill pill-deadline">Cloud9 × JetBrains deadline — 12 Jan 2027, 19:00 Accra</span>
+        </div>
+        <h1>Draft Room<span class="accent">.</span></h1>
+        <p class="lede">Pre-match VALORANT scouting for Cloud9 coaches, built on the full public record of Champions Shanghai 2026. Every series, map score, and player line below comes from the tournament's published results — no live GRID access required.</p>
+        <div class="brief-facts">
+          <div class="fact"><div class="k">Dataset</div><div class="v">Champions 2026 · Shanghai</div></div>
+          <div class="fact"><div class="k">Dates</div><div class="v">24 Sep – 18 Oct 2026</div></div>
+          <div class="fact"><div class="k">Champions</div><div class="v">LOUD — 3–1 vs Vitality</div></div>
+          <div class="fact"><div class="k">Tournament MVP</div><div class="v">erde (LOUD)</div></div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabbar" aria-label="Draft Room sections">
+      <div class="wrap tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-matches" aria-controls="view-matches" aria-selected="true" data-view="matches">Matches</button>
+        <button class="tab" role="tab" id="tab-teams" aria-controls="view-teams" aria-selected="false" data-view="teams">Teams</button>
+        <button class="tab" role="tab" id="tab-players" aria-controls="view-players" aria-selected="false" data-view="players">Players</button>
+        <button class="tab" role="tab" id="tab-h2h" aria-controls="view-h2h" aria-selected="false" data-view="h2h">Head-to-Head</button>
+        <button class="tab" role="tab" id="tab-watchlist" aria-controls="view-watchlist" aria-selected="false" data-view="watchlist">Watchlist <span class="count" id="wl-count" hidden>0</span></button>
+        <button class="tab" role="tab" id="tab-data" aria-controls="view-data" aria-selected="false" data-view="data">Data &amp; GRID</button>
+      </div>
+    </nav>
+
+    <main class="wrap">
+
+      <!-- ============ MATCHES ============ -->
+      <section class="view" id="view-matches" role="tabpanel" aria-labelledby="tab-matches">
+        <div class="view-head">
+          <h2>Recent matches</h2>
+          <p>All 34 series from Champions Shanghai 2026 — group stage and playoffs, with map scores.</p>
+        </div>
+        <div class="filters" id="stage-filters" role="group" aria-label="Filter by stage">
+          <button class="fchip" data-stage="all" aria-pressed="true">All stages</button>
+          <button class="fchip" data-stage="Groups" aria-pressed="false">Group stage</button>
+          <button class="fchip" data-stage="Playoffs" aria-pressed="false">Playoffs</button>
+        </div>
+        <div class="filters" id="team-filters" role="group" aria-label="Filter by team"></div>
+        <div id="match-list"></div>
+        <p class="scope-note" id="match-count"></p>
+      </section>
+
+      <!-- ============ TEAMS ============ -->
+      <section class="view" id="view-teams" role="tabpanel" aria-labelledby="tab-teams" hidden>
+        <div class="view-head">
+          <h2>Team profiles</h2>
+          <p>The eight playoff teams. Form and map records are computed from every Champions 2026 series in the dataset — groups included.</p>
+        </div>
+        <div class="grid" id="team-grid"></div>
+      </section>
+
+      <!-- ============ PLAYERS ============ -->
+      <section class="view" id="view-players" role="tabpanel" aria-labelledby="tab-players" hidden>
+        <div class="view-head">
+          <h2>Player scouting cards</h2>
+          <p>Thirteen players a Cloud9 draft plan has to answer for. Stats are labelled with the event they were recorded at.</p>
+        </div>
+        <div class="grid cols3" id="player-grid"></div>
+      </section>
+
+      <!-- ============ H2H ============ -->
+      <section class="view" id="view-h2h" role="tabpanel" aria-labelledby="tab-h2h" hidden>
+        <div class="view-head">
+          <h2>Head-to-head</h2>
+          <p>Pick any two playoff teams. The comparison is built only from their Champions 2026 meetings.</p>
+        </div>
+        <div class="h2h-pick">
+          <div>
+            <label class="flabel" for="h2h-a">Team A</label>
+            <select id="h2h-a"></select>
+          </div>
+          <div class="versus" aria-hidden="true">VS</div>
+          <div>
+            <label class="flabel" for="h2h-b">Team B</label>
+            <select id="h2h-b"></select>
+          </div>
+        </div>
+        <div id="h2h-out"></div>
+      </section>
+
+      <!-- ============ WATCHLIST ============ -->
+      <section class="view" id="view-watchlist" role="tabpanel" aria-labelledby="tab-watchlist" hidden>
+        <div class="view-head">
+          <h2>Draft-prep watchlist</h2>
+          <p>Your shortlist for the next draft meeting. Set a priority on each entry, then export the brief.</p>
+        </div>
+        <div id="wl-list"></div>
+        <div class="btn-row" id="wl-actions" hidden>
+          <button class="btn primary" id="wl-download" type="button">Download prep brief (.md)</button>
+          <button class="btn" id="wl-copy" type="button">Copy brief to clipboard</button>
+        </div>
+        <p class="scope-note">The watchlist lives in this tab only — export the brief before you close it.</p>
+      </section>
+
+      <!-- ============ DATA & GRID ============ -->
+      <section class="view" id="view-data" role="tabpanel" aria-labelledby="tab-data" hidden>
+        <div class="view-head">
+          <h2>Data &amp; the GRID hook</h2>
+          <p>This prototype runs entirely on a baked public snapshot. The GRID adapter below is a working stub: it serves the snapshot today and takes live credentials later without any UI changes.</p>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>GRID adapter — stub</h3>
+                <div class="sub">Status: <b>snapshot mode</b> · no credentials configured · prototype fully functional</div>
+              </div>
+            </div>
+            <div class="codebox"><span class="cm">// grid-adapter.js — swap the snapshot for live GRID</span>
+<span class="kw">const</span> GridAdapter = {
+  mode: <span class="kw">'snapshot'</span>,        <span class="cm">// → 'live' once credentials exist</span>
+  endpoint: <span class="kw">null</span>,          <span class="cm">// GRID central data feed</span>
+  apiKey: <span class="kw">null</span>,            <span class="cm">// injected at deploy time, never in code</span>
+
+  <span class="kw">async</span> fetchSeries(eventId) {
+    <span class="kw">if</span> (this.mode === <span class="kw">'live'</span>) {
+      <span class="kw">return</span> gridFetch(<span class="kw">`/series?event=${eventId}`</span>);
+    }
+    <span class="cm">// Stub path: the public Champions 2026 snapshot</span>
+    <span class="kw">return</span> PUBLIC_SNAPSHOT;
+  }
+};</div>
+            <div class="btn-row">
+              <button class="btn primary" id="grid-test" type="button">Test the GRID hook</button>
+            </div>
+            <div class="log" id="grid-log" aria-live="polite">Adapter idle. Run the test to watch the stub answer a series request.</div>
+            <p class="note">When GRID access is granted, Fo flips <span class="mono">mode</span> to <span class="mono">'live'</span> and supplies the key through the host's environment — the scouting views read from the adapter either way, so nothing else in the app changes.</p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Sources</h3>
+                <div class="sub">Public match data, snapshot taken 9 December 2026. Series and map scores are reproduced exactly as published.</div>
+              </div>
+            </div>
+            <ul class="src-list">
+              <li>
+                <a href="https://dotesports.com/valorant/news/vct-champions-2026-shanghai" target="_blank" rel="noopener">dotesports.com/valorant/news/vct-champions-2026-shanghai</a>
+                <span class="what">Every group-stage and playoff series with map-by-map scores; format, venues and prize split.</span>
+              </li>
+              <li>
+                <a href="https://frag.se/blog/loud-win-valorant-champions-2026-vitality-grand-final-143" target="_blank" rel="noopener">frag.se — LOUD win VALORANT Champions 2026</a>
+                <span class="what">Grand Final map picks and scores; erde named tournament MVP.</span>
+              </li>
+              <li>
+                <a href="https://www.esportfilter.com/story/loud-win-champions-2026-closing-out-vitality-3-1-on-haven" target="_blank" rel="noopener">esportfilter.com — Grand Final stats</a>
+                <span class="what">Full player stat lines for the Grand Final (kills, ACS, KAST, first kills).</span>
+              </li>
+              <li>
+                <a href="https://turbosmurfs.gg/article/best-valorant-players" target="_blank" rel="noopener">turbosmurfs.gg — Best VALORANT players in 2026</a>
+                <span class="what">Champions event ratings: lukxo 1.22 and erde 1.21 over 398 rounds each.</span>
+              </li>
+              <li>
+                <a href="https://tips.gg/article/valorant-2026-champions-rosters/" target="_blank" rel="noopener">tips.gg — Champions 2026 rosters</a>
+                <span class="what">All 16 team lineups and qualification paths.</span>
+              </li>
+              <li>
+                <a href="https://vitality.gg/en-na/blogs/presse/team-vitality-devoile-sa-nouvelle-equipe-valorant" target="_blank" rel="noopener">vitality.gg — 2026 roster announcement</a>
+                <span class="what">Vitality player backgrounds: Jamppi as IGL, PROFEK on Controller, Sayonara's debut.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap cols">
+        <span><b>Draft Room</b> — Cloud9 × JetBrains hackathon prototype, Category 1: VALORANT scouting.</span>
+        <span>Static build: a single <span class="mono">index.html</span>, no server, no build step — ready to push to GitHub Pages as-is.</span>
+        <span>Data: VCT Champions 2026 Shanghai public results (see Data &amp; GRID).</span>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>
+      "use strict";
+      /* ================================================================
+         PUBLIC SNAPSHOT — VCT Champions 2026, Shanghai
+         Series + map scores: Dot Esports results record (see Data tab).
+         a/b are round scores for team A / team B on each map.
+         ================================================================ */
+      const MATCHES = [
+        // ---- Group stage ----
+        { d: "24 Sep", s: "Groups", a: "TL", b: "PRX", maps: [["Ascent", 4, 13], ["Haven", 13, 7], ["Lotus", 10, 13]] },
+        { d: "24 Sep", s: "Groups", a: "TYL", b: "G2", maps: [["Lotus", 6, 13], ["Sunset", 3, 13]] },
+        { d: "25 Sep", s: "Groups", a: "NS", b: "NRG", maps: [["Lotus", 5, 13], ["Split", 10, 13]] },
+        { d: "25 Sep", s: "Groups", a: "KC", b: "XLG", maps: [["Sunset", 13, 3], ["Abyss", 13, 6]] },
+        { d: "26 Sep", s: "Groups", a: "GE", b: "VIT", maps: [["Abyss", 10, 13], ["Ascent", 13, 9], ["Summit", 11, 13]] },
+        { d: "26 Sep", s: "Groups", a: "LOUD", b: "EDG", maps: [["Lotus", 13, 8], ["Summit", 13, 5]] },
+        { d: "26 Sep", s: "Groups", a: "100T", b: "T1", maps: [["Summit", 13, 8], ["Ascent", 13, 9]] },
+        { d: "26 Sep", s: "Groups", a: "JDG", b: "FUT", maps: [["Ascent", 1, 13], ["Summit", 10, 13]] },
+        { d: "29 Sep", s: "Groups", a: "G2", b: "PRX", maps: [["Split", 13, 9], ["Haven", 11, 13], ["Lotus", 9, 13]] },
+        { d: "29 Sep", s: "Groups", a: "KC", b: "NRG", maps: [["Ascent", 13, 7], ["Summit", 11, 13], ["Haven", 9, 13]] },
+        { d: "30 Sep", s: "Groups", a: "VIT", b: "LOUD", maps: [["Ascent", 13, 7], ["Summit", 19, 17]] },
+        { d: "30 Sep", s: "Groups", a: "100T", b: "FUT", maps: [["Split", 13, 5], ["Lotus", 13, 10]] },
+        { d: "1 Oct", s: "Groups", a: "TYL", b: "TL", maps: [["Split", 8, 13], ["Summit", 13, 7], ["Lotus", 2, 13]] },
+        { d: "1 Oct", s: "Groups", a: "XLG", b: "NS", maps: [["Summit", 11, 13], ["Sunset", 11, 13]] },
+        { d: "2 Oct", s: "Groups", a: "GE", b: "EDG", maps: [["Summit", 13, 5], ["Sunset", 13, 6]] },
+        { d: "2 Oct", s: "Groups", a: "T1", b: "JDG", maps: [["Lotus", 13, 11], ["Abyss", 3, 13], ["Haven", 13, 5]] },
+        { d: "3 Oct", s: "Groups", a: "G2", b: "TL", maps: [["Split", 13, 10], ["Abyss", 13, 7]] },
+        { d: "3 Oct", s: "Groups", a: "KC", b: "NS", maps: [["Sunset", 13, 9], ["Summit", 5, 13], ["Haven", 6, 13]] },
+        { d: "4 Oct", s: "Groups", a: "LOUD", b: "GE", maps: [["Split", 13, 8], ["Sunset", 13, 9]] },
+        { d: "4 Oct", s: "Groups", a: "FUT", b: "T1", maps: [["Sunset", 10, 13], ["Ascent", 10, 13]] },
+        // ---- Playoffs ----
+        { d: "7 Oct", s: "Playoffs", round: "Upper QF", a: "NRG", b: "T1", maps: [["Lotus", 13, 11], ["Summit", 13, 7]] },
+        { d: "7 Oct", s: "Playoffs", round: "Upper QF", a: "PRX", b: "LOUD", maps: [["Split", 9, 13], ["Sunset", 13, 15]] },
+        { d: "8 Oct", s: "Playoffs", round: "Upper QF", a: "100T", b: "G2", maps: [["Abyss", 5, 13], ["Ascent", 11, 13]] },
+        { d: "8 Oct", s: "Playoffs", round: "Upper QF", a: "VIT", b: "NS", maps: [["Split", 13, 8], ["Abyss", 4, 13], ["Haven", 14, 12]] },
+        { d: "9 Oct", s: "Playoffs", round: "Lower R1", a: "T1", b: "PRX", maps: [["Lotus", 13, 7], ["Ascent", 6, 13], ["Summit", 13, 11]] },
+        { d: "9 Oct", s: "Playoffs", round: "Lower R1", a: "100T", b: "NS", maps: [["Summit", 13, 5], ["Sunset", 9, 13], ["Ascent", 13, 1]] },
+        { d: "10 Oct", s: "Playoffs", round: "Upper SF", a: "NRG", b: "LOUD", maps: [["Haven", 9, 13], ["Sunset", 13, 10], ["Summit", 3, 13]] },
+        { d: "10 Oct", s: "Playoffs", round: "Upper SF", a: "G2", b: "VIT", maps: [["Abyss", 11, 13], ["Split", 4, 13]] },
+        { d: "11 Oct", s: "Playoffs", round: "Lower R2", a: "NRG", b: "100T", maps: [["Sunset", 12, 14], ["Haven", 4, 13]] },
+        { d: "11 Oct", s: "Playoffs", round: "Lower R2", a: "G2", b: "T1", maps: [["Lotus", 13, 11], ["Abyss", 10, 13], ["Ascent", 13, 6]] },
+        { d: "16 Oct", s: "Playoffs", round: "Upper Final", a: "VIT", b: "LOUD", maps: [["Lotus", 13, 8], ["Summit", 5, 13], ["Haven", 11, 13]] },
+        { d: "16 Oct", s: "Playoffs", round: "Lower R3", a: "100T", b: "G2", maps: [["Lotus", 10, 13], ["Ascent", 13, 10], ["Summit", 13, 7]] },
+        { d: "17 Oct", s: "Playoffs", round: "Lower Final", a: "VIT", b: "100T", maps: [["Split", 5, 13], ["Summit", 13, 10], ["Lotus", 13, 11], ["Ascent", 13, 9]] },
+        { d: "18 Oct", s: "Playoffs", round: "Grand Final", a: "LOUD", b: "VIT", maps: [["Summit", 13, 11], ["Lotus", 8, 13], ["Sunset", 13, 5], ["Haven", 13, 10]] }
+      ];
+
+      const TEAMS = {
+        LOUD: { name: "LOUD", region: "Americas", place: "1st", prize: "$1,000,000", color: "#00a651", roster: ["erde", "lukxo", "tkzin", "DaviH", "Darker"], igl: "erde",
+          read: "Champions. Won the whole event through the upper bracket after dropping their group opener to Vitality — then beat Vitality twice when it mattered." },
+        VIT: { name: "Team Vitality", region: "EMEA", place: "2nd", prize: "$400,000", color: "#c9930a", roster: ["Jamppi", "Derke", "Chronicle", "Sayonara", "PROFEK"], igl: "Jamppi",
+          read: "Runners-up. The only team to beat LOUD in Shanghai — did it in groups — but lost both rematches, including the final on their own Haven pick." },
+        "100T": { name: "100 Thieves", region: "Americas", place: "3rd", prize: "$250,000", color: "#d92323", roster: ["vora", "Asuna", "Cryocells", "bang", "timotino"], igl: null,
+          read: "Third place via a long lower-bracket run: eliminated NRG and G2 before falling to Vitality in the Lower Final." },
+        G2: { name: "G2 Esports", region: "Americas", place: "4th", prize: "$130,000", color: "#5b7fa6", roster: ["valyn", "leaf", "jawgemo", "trent", "babybay"], igl: null,
+          read: "Fourth. Swept 100 Thieves in the Upper QF, then ran into Vitality and lost the Lower R3 rematch with 100T." },
+        NRG: { name: "NRG", region: "Americas", place: "5th–6th", prize: "$85,000", color: "#e86a17", roster: ["Ethan", "mada", "brawk", "skuba", "keiko"], igl: "Ethan",
+          read: "The defending champions went out in Lower R2. Ethan's bid to become the first three-time world champion ended against 100 Thieves." },
+        T1: { name: "T1", region: "Pacific", place: "5th–6th", prize: "$85,000", color: "#a31630", roster: ["stax", "BuZz", "Munchkin", "Meteor", "iZu"], igl: null,
+          read: "Fifth–sixth. Survived the Paper Rex rematch in Lower R1, then lost a three-map series to G2." },
+        PRX: { name: "Paper Rex", region: "Pacific", place: "7th–8th", prize: "$50,000", color: "#8e44ad", roster: ["f0rsakeN", "something", "Jinggg", "d4v41", "invy"], igl: null,
+          read: "Seventh–eighth — a short playoffs for a team that reached two Masters finals in 2026. Pushed LOUD to a 13–15 decider map in the Upper QF." },
+        NS: { name: "Nongshim RedForce", region: "Pacific", place: "7th–8th", prize: "$50,000", color: "#2e7cf6", roster: ["Rb", "Dambi", "Francis", "Ivy", "Xross"], igl: null,
+          read: "Seventh–eighth. The Masters Santiago champions took a map off both Vitality and 100 Thieves but couldn't close either series." }
+      };
+      const TEAM_NAMES = { TL: "Team Liquid", TYL: "TYLOO", KC: "Karmine Corp", XLG: "Xi Lai Gaming", GE: "Global Esports", EDG: "EDward Gaming", JDG: "JD Gaming", FUT: "FUT Esports" };
+      const PLAYOFF_TEAMS = Object.keys(TEAMS);
+      function teamLabel(code) { return TEAMS[code] ? TEAMS[code].name : (TEAM_NAMES[code] || code); }
+
+      const PLAYERS = [
+        { id: "erde", name: "erde", full: "Roberto Lobos", team: "LOUD", threat: "severe", threatLabel: "Severe threat",
+          role: "IGL · Controller / support flex", agents: "Omen (50% of maps) · Sage (50%)",
+          stats: [["Champions rating", "1.21 · 398 rounds"], ["Award", "Tournament MVP"], ["Grand Final line", "66 K / 56 D / 31 A"], ["Grand Final ACS", "222"], ["Grand Final KAST", "72%"]],
+          note: "Draft Room read: an 18-year-old IGL who also tops the server. His assist count (31, series-high in the final) shows the calling doesn't cost LOUD his utility — ban plans have to account for the Sage as well as the Omen." },
+        { id: "lukxo", name: "lukxo", full: "Lucca Travaioli", team: "LOUD", threat: "severe", threatLabel: "Severe threat",
+          role: "Sentinel · Chamber specialist", agents: "Chamber (78% of maps) · Yoru · Viper",
+          stats: [["Champions rating", "1.22 — event best"], ["Champions kills", "355 — event high"], ["Champions K–D", "1.41"], ["Upper Final vs VIT", "64 K · 1.35 rating · 286 ACS"], ["Upper Final first bloods", "16"]],
+          note: "Draft Room read: the highest-rated player of the tournament. If Chamber stays open, lukxo plays it — the veto conversation against LOUD starts here." },
+        { id: "tkzin", name: "tkzin", full: "LOUD duelist", team: "LOUD", threat: "severe", threatLabel: "Severe threat",
+          role: "Duelist · first contact", agents: "Entry duelist",
+          stats: [["Grand Final kills", "77 — led all 10 players"], ["Grand Final ACS", "251"], ["Grand Final first kills", "18"], ["Grand Final line", "77 K / 66 D / 19 A"], ["Sunset + Haven", "44 kills across the last two maps"], ["ValoInfo stat-sheet award", "Final MVP · 9.60 rating"]],
+          note: "Draft Room read: took first contact all final and still finished +11. His 64% KAST — the lowest on LOUD — is the tell: he trades his life for space, and LOUD's trade game cashes it in." },
+        { id: "davih", name: "DaviH", full: "David Cruz", team: "LOUD", threat: "high", threatLabel: "High threat",
+          role: "Flex · trade anchor", agents: "Flex pool",
+          stats: [["Grand Final line", "52 K / 52 D / 29 A"], ["Grand Final ACS", "167"], ["Grand Final KAST", "69%"], ["Grand Final first deaths", "0"], ["Status after Champions", "LOUD's only confirmed returnee"]],
+          note: "Draft Room read: zero first deaths in a four-map final — the most disciplined line on the winning team, and the one piece LOUD publicly kept for 2027." },
+        { id: "darker", name: "Darker", full: "LOUD support", team: "LOUD", threat: "high", threatLabel: "High threat",
+          role: "Support · utility", agents: "Support pool",
+          stats: [["Grand Final line", "54 K / 58 D / 25 A"], ["Grand Final ACS", "178"], ["Grand Final KAST", "72%"], ["Headshot %", "34% — LOUD's best in the final"]],
+          note: "Draft Room read: quiet stat lines, loud impact — 72% KAST tied erde for LOUD's best in the final." },
+        { id: "sayonara", name: "Sayonara", full: "Ștefan Mîtcu", team: "VIT", threat: "severe", threatLabel: "Severe threat",
+          role: "Flex · rising star", agents: "Flex pool",
+          stats: [["Grand Final ACS", "205 — Vitality's best"], ["Debut", "Joined the lineup after turning 18"], ["Background", "Youngest MVP in Spanish Challengers history"]],
+          note: "Draft Room read: Vitality's best performer in a losing final, in his first season at this level. The ceiling on this player is the scouting question of the off-season." },
+        { id: "derke", name: "Derke", full: "Nikita Sirmitev", team: "VIT", threat: "high", threatLabel: "High threat",
+          role: "Duelist", agents: "Primary duelist",
+          stats: [["Background", "Former Fnatic star"], ["Role in 2026 VIT", "Lineup built around him as star duelist"]],
+          note: "Draft Room read: the veteran entry threat Vitality's system is built around. When Derke's first duels dry up, Vitality's attack halves stall — pressure the entry, not the site." },
+        { id: "chronicle", name: "Chronicle", full: "Timofey Khromov", team: "VIT", threat: "high", threatLabel: "High threat",
+          role: "Flex · veteran closer", agents: "Flex pool",
+          stats: [["Background", "Former Fnatic star"], ["2025 record", "Three straight international finals"]],
+          note: "Draft Room read: the most experienced closer in the field. Chronicle's late-round composure is why Vitality kept winning overtime maps — Summit went 19–17 in groups." },
+        { id: "jamppi", name: "Jamppi", full: "Elias Olkkonen", team: "VIT", threat: "watch", threatLabel: "Watch",
+          role: "IGL", agents: "IGL pool",
+          stats: [["Role", "Vitality's in-game leader for 2026"], ["Background", "Led BBL Esports' rise in 2025"]],
+          note: "Draft Room read: the brain of the only team that beat LOUD in Shanghai. His mid-round calls produced the 19–17 Summit win in groups — study his defaults before anything else." },
+        { id: "profek", name: "PROFEK", full: "Dawid Święć", team: "VIT", threat: "watch", threatLabel: "Watch",
+          role: "Controller", agents: "Controller pool",
+          stats: [["Role", "Vitality's Controller"], ["Background", "Rookie standout at BBL in 2025"]],
+          note: "Draft Room read: a calm, second-year controller. Vitality's retake timing runs through his utility — force it out early and their post-plants get thin." },
+        { id: "cryocells", name: "Cryocells", full: "100 Thieves flex", team: "100T", threat: "high", threatLabel: "High threat",
+          role: "Flex · star rifler", agents: "Flex pool",
+          stats: [["Esports World Cup 2026", "MVP · champion"], ["EWC rating", "1.13 · 304 rounds"], ["Champions finish", "3rd with 100 Thieves"]],
+          note: "Draft Room read: already an MVP on a 2026 international stage. 100T's lower-bracket run — wins over NRG and G2 — went through him." },
+        { id: "keiko", name: "keiko", full: "Georgio Sanassy", team: "NRG", threat: "high", threatLabel: "High threat",
+          role: "Flex", agents: "Flex pool",
+          stats: [["Champions rating", "1.12"], ["2026 record", "Top ten at both Masters and at Champions"]],
+          note: "Draft Room read: NRG's most consistent performer across the 2026 internationals, even in a 5th–6th place exit." },
+        { id: "dambi", name: "Dambi", full: "Lee Hyuk-kyu", team: "NS", threat: "watch", threatLabel: "Watch",
+          role: "Duelist", agents: "Duelist pool",
+          stats: [["Masters Santiago 2026", "MVP"], ["Champions finish", "7th–8th with Nongshim RedForce"]],
+          note: "Draft Room read: a Masters MVP whose team under-delivered in Shanghai. The talent is proven — the question for any opponent is which Nongshim shows up." }
+      ];
+
+      /* ================================================================
+         GRID ADAPTER (stub) — the app only ever reads data through
+         this object. With no GRID credentials it serves the baked
+         public snapshot; in 'live' mode the same calls hit GRID.
+         ================================================================ */
+      const GridAdapter = {
+        mode: "snapshot",
+        endpoint: null,
+        apiKey: null,
+        async fetchSeries(eventId) {
+          if (this.mode === "live" && this.endpoint && this.apiKey) {
+            const res = await fetch(this.endpoint + "/series?event=" + encodeURIComponent(eventId), {
+              headers: { Authorization: "Bearer " + this.apiKey }
+            });
+            if (!res.ok) throw new Error("GRID request failed: " + res.status);
+            return res.json();
+          }
+          return { event: eventId, source: "public-snapshot", series: MATCHES };
+        }
+      };
+
+      /* ---------- helpers ---------- */
+      const $ = (sel) => document.querySelector(sel);
+      function seriesScore(m) {
+        let a = 0, b = 0;
+        m.maps.forEach((mp) => { if (mp[1] > mp[2]) a++; else b++; });
+        return [a, b];
+      }
+      function teamMatches(code) { return MATCHES.filter((m) => m.a === code || m.b === code); }
+      function teamRecord(code) {
+        let sw = 0, sl = 0, mw = 0, ml = 0;
+        teamMatches(code).forEach((m) => {
+          const [a, b] = seriesScore(m);
+          const mine = m.a === code ? a : b, theirs = m.a === code ? b : a;
+          mw += mine; ml += theirs;
+          if (mine > theirs) sw++; else sl++;
+        });
+        return { sw, sl, mw, ml };
+      }
+      function teamForm(code) {
+        return teamMatches(code).map((m) => {
+          const [a, b] = seriesScore(m);
+          const mine = m.a === code ? a : b, theirs = m.a === code ? b : a;
+          return mine > theirs ? "W" : "L";
+        });
+      }
+      function teamMapStats(code) {
+        const stats = {};
+        teamMatches(code).forEach((m) => {
+          m.maps.forEach((mp) => {
+            const mine = m.a === code ? mp[1] : mp[2];
+            const theirs = m.a === code ? mp[2] : mp[1];
+            if (!stats[mp[0]]) stats[mp[0]] = { p: 0, w: 0 };
+            stats[mp[0]].p++;
+            if (mine > theirs) stats[mp[0]].w++;
+          });
+        });
+        return Object.keys(stats).map((k) => ({ map: k, p: stats[k].p, w: stats[k].w, pct: Math.round((stats[k].w / stats[k].p) * 100) }))
+          .sort((x, y) => y.p - x.p || y.pct - x.pct);
+      }
+      function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+      let toastTimer = null;
+      function toast(msg) {
+        const t = $("#toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+      }
+
+      /* ---------- tabs ---------- */
+      const tabs = Array.from(document.querySelectorAll(".tab"));
+      function showView(name) {
+        tabs.forEach((t) => t.setAttribute("aria-selected", t.dataset.view === name ? "true" : "false"));
+        document.querySelectorAll(".view").forEach((v) => { v.hidden = v.id !== "view-" + name; });
+      }
+      tabs.forEach((t) => t.addEventListener("click", () => showView(t.dataset.view)));
+
+      /* ---------- matches ---------- */
+      let stageFilter = "all", teamFilter = "all";
+      const teamFilterBox = $("#team-filters");
+      const allFilterBtn = document.createElement("button");
+      allFilterBtn.className = "fchip"; allFilterBtn.textContent = "All teams"; allFilterBtn.dataset.team = "all";
+      allFilterBtn.setAttribute("aria-pressed", "true");
+      teamFilterBox.appendChild(allFilterBtn);
+      PLAYOFF_TEAMS.forEach((code) => {
+        const b = document.createElement("button");
+        b.className = "fchip"; b.textContent = TEAMS[code].name; b.dataset.team = code;
+        b.setAttribute("aria-pressed", "false");
+        teamFilterBox.appendChild(b);
+      });
+      teamFilterBox.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-team]");
+        if (!btn) return;
+        teamFilter = btn.dataset.team;
+        teamFilterBox.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === btn ? "true" : "false"));
+        renderMatches();
+      });
+      $("#stage-filters").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-stage]");
+        if (!btn) return;
+        stageFilter = btn.dataset.stage;
+        document.querySelectorAll("#stage-filters button").forEach((x) => x.setAttribute("aria-pressed", x === btn ? "true" : "false"));
+        renderMatches();
+      });
+      function renderMatches() {
+        const list = MATCHES.filter((m) =>
+          (stageFilter === "all" || m.s === stageFilter) &&
+          (teamFilter === "all" || m.a === teamFilter || m.b === teamFilter));
+        const box = $("#match-list");
+        box.innerHTML = list.map((m) => {
+          const [a, b] = seriesScore(m);
+          const isFinal = m.round === "Grand Final";
+          const stageLabel = m.s === "Playoffs" ? (m.round || "Playoffs") : "Group stage";
+          const chips = m.maps.map((mp) => {
+            const aw = mp[1] > mp[2];
+            return '<span class="map-chip"><b>' + esc(mp[0]) + '</b> <span class="' + (aw ? "w" : "l") + '">' + mp[1] + "</span>–<span class=\"" + (aw ? "l" : "w") + '">' + mp[2] + "</span></span>";
+          }).join("");
+          return '<article class="match' + (isFinal ? " final" : "") + '">' +
+            '<div class="match-meta"><span class="date">' + esc(m.d) + ' 2026</span>' +
+            '<span class="stage-tag' + (m.s === "Playoffs" ? " playoff" : "") + '">' + esc(stageLabel) + "</span>" +
+            (isFinal ? '<span class="stage-tag playoff">Mercedes-Benz Arena</span>' : "") + "</div>" +
+            '<div class="match-line"><span class="team-name' + (a < b ? " loser" : "") + '">' + esc(teamLabel(m.a)) + "</span>" +
+            '<span class="series-score">' + a + '<span class="dash">–</span>' + b + "</span>" +
+            '<span class="team-name right' + (b < a ? " loser" : "") + '">' + esc(teamLabel(m.b)) + "</span></div>" +
+            '<div class="maps">' + chips + "</div></article>";
+        }).join("");
+        $("#match-count").textContent = "Showing " + list.length + " of " + MATCHES.length + " series" +
+          (teamFilter !== "all" ? " involving " + TEAMS[teamFilter].name : "") + ".";
+      }
+
+      /* ---------- watchlist (in-memory, this tab only) ---------- */
+      const watchlist = [];
+      function inWatchlist(type, id) { return watchlist.some((w) => w.type === type && w.id === id); }
+      function toggleWatchlist(type, id, label, sub) {
+        const i = watchlist.findIndex((w) => w.type === type && w.id === id);
+        if (i >= 0) { watchlist.splice(i, 1); toast(label + " removed from the watchlist."); }
+        else { watchlist.push({ type, id, label, sub, priority: "High" }); toast(label + " added to the watchlist."); }
+        syncWatchlistUI();
+      }
+      function syncWatchlistUI() {
+        const badge = $("#wl-count");
+        badge.hidden = watchlist.length === 0;
+        badge.textContent = watchlist.length;
+        document.querySelectorAll("[data-watch]").forEach((btn) => {
+          const [type, id] = btn.dataset.watch.split(":");
+          const on = inWatchlist(type, id);
+          btn.classList.toggle("added", on);
+          btn.textContent = on ? "✓ On watchlist" : "+ Watchlist";
+        });
+        const box = $("#wl-list");
+        $("#wl-actions").hidden = watchlist.length === 0;
+        if (!watchlist.length) {
+          box.innerHTML = '<div class="empty"><b>Nothing scouted yet</b>Add teams from Team profiles or players from Player scouting cards, and they will line up here for the draft meeting.</div>';
+          return;
+        }
+        box.innerHTML = watchlist.map((w, i) =>
+          '<div class="wl-item"><div class="who"><b>' + esc(w.label) + '</b><span class="sub">' + esc(w.sub) + "</span></div>" +
+          '<label class="sr" for="wl-pri-' + i + '" style="position:absolute;width:1px;height:1px;overflow:hidden;">Priority for ' + esc(w.label) + "</label>" +
+          '<select id="wl-pri-' + i + '" data-wl-pri="' + i + '">' +
+          ["High", "Medium", "Low"].map((p) => '<option value="' + p + '"' + (w.priority === p ? " selected" : "") + ">" + p + " priority</option>").join("") +
+          "</select>" +
+          '<button class="btn small" type="button" data-wl-remove="' + i + '">Remove</button></div>'
+        ).join("");
+      }
+      $("#wl-list").addEventListener("change", (e) => {
+        const sel = e.target.closest("select[data-wl-pri]");
+        if (sel) watchlist[Number(sel.dataset.wlPri)].priority = sel.value;
+      });
+      $("#wl-list").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-wl-remove]");
+        if (!btn) return;
+        watchlist.splice(Number(btn.dataset.wlRemove), 1);
+        syncWatchlistUI();
+      });
+      function briefText() {
+        const lines = ["# Draft Room — prep brief", "", "Event dataset: VCT Champions 2026 Shanghai (24 Sep – 18 Oct 2026)", "Champions: LOUD (3–1 vs Team Vitality, Grand Final, 18 Oct 2026)", ""];
+        if (!watchlist.length) { lines.push("Watchlist is empty."); return lines.join("\n"); }
+        lines.push("## Watchlist", "");
+        watchlist.forEach((w) => lines.push("- **" + w.label + "** — " + w.sub + " · Priority: " + w.priority));
+        const loud = watchlist.find((w) => w.type === "team" && w.id === "LOUD");
+        if (loud) lines.push("", "## Note", "", "LOUD map pool to prep against: " + teamMapStats("LOUD").map((s) => s.map + " " + s.w + "/" + s.p).join(" · "));
+        lines.push("", "Source: public Champions 2026 results via Dot Esports; GRID hook stubbed (snapshot mode).");
+        return lines.join("\n");
+      }
+      $("#wl-download").addEventListener("click", () => {
+        const blob = new Blob([briefText()], { type: "text/markdown" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "draft-room-prep-brief.md";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast("Prep brief downloaded.");
+      });
+      $("#wl-copy").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(briefText()); toast("Prep brief copied to clipboard."); }
+        catch (err) { toast("Clipboard blocked here — use the download instead."); }
+      });
+
+      /* ---------- teams ---------- */
+      function renderTeams() {
+        $("#team-grid").innerHTML = PLAYOFF_TEAMS.map((code) => {
+          const t = TEAMS[code];
+          const rec = teamRecord(code);
+          const form = teamForm(code).map((f) => '<span class="' + (f === "W" ? "fw" : "fl") + '">' + f + "</span>").join("");
+          const maps = teamMapStats(code).map((s) => {
+            const cls = s.pct >= 60 ? "strong" : (s.pct <= 40 ? "weak" : "");
+            return '<div class="mapbar"><span class="mn">' + esc(s.map) + '</span><span class="track"><span class="fill ' + cls + '" style="display:block;width:' + s.pct + '%"></span></span><span class="mv">' + s.w + "/" + s.p + " · " + s.pct + "%</span></div>";
+          }).join("");
+          const sorted = teamMapStats(code).slice().sort((x, y) => y.pct - x.pct);
+          const best = sorted[0], worst = sorted[sorted.length - 1];
+          return '<article class="card"><div class="card-head">' +
+            '<span class="monogram" style="background:' + t.color + '">' + esc(code) + "</span>" +
+            "<div><h3>" + esc(t.name) + '</h3><div class="sub">' + esc(t.region) + " · IGL: " + (t.igl ? esc(t.igl) : "—") + "</div></div>" +
+            '<div class="place-badge"><div class="p">' + esc(t.place) + '</div><div class="pr">' + esc(t.prize) + "</div></div></div>" +
+            '<div class="stat-row"><span>Series <b>' + rec.sw + "–" + rec.sl + '</b></span><span>Maps <b>' + rec.mw + "–" + rec.ml + '</b></span><span class="form" aria-label="Form, oldest to newest">' + form + "</span></div>" +
+            '<p class="roster"><b>Roster:</b> ' + t.roster.map(esc).join(" · ") + "</p>" +
+            '<div class="mapbars">' + maps + "</div>" +
+            '<div class="callout"><b>Best map:</b> ' + esc(best.map) + " (" + best.pct + "% over " + best.p + ' played) · <b>Soft spot:</b> ' + esc(worst.map) + " (" + worst.pct + "% over " + worst.p + ' played)</div>' +
+            '<p class="note">' + esc(t.read) + "</p>" +
+            '<div class="btn-row"><button class="btn small" type="button" data-watch="team:' + code + '" data-label="' + esc(t.name) + '" data-sub="' + esc(t.region) + " · " + esc(t.place) + " at Champions 2026\">+ Watchlist</button>" +
+            '<button class="btn small" type="button" data-h2h-jump="' + code + '">Compare head-to-head</button></div></article>';
+        }).join("");
+      }
+
+      /* ---------- players ---------- */
+      function renderPlayers() {
+        $("#player-grid").innerHTML = PLAYERS.map((p) => {
+          const t = TEAMS[p.team];
+          return '<article class="card"><div class="card-head">' +
+            '<span class="monogram" style="background:' + t.color + '">' + esc(p.name.slice(0, 2).toUpperCase()) + "</span>" +
+            "<div><h3>" + esc(p.name) + '</h3><div class="sub">' + esc(p.full) + " · " + esc(t.name) + "</div></div>" +
+            '<span class="threat ' + p.threat + '">' + esc(p.threatLabel) + "</span></div>" +
+            '<div class="stat-row"><span><b>' + esc(p.role) + "</b></span></div>" +
+            '<p class="roster"><b>Agents:</b> ' + esc(p.agents) + "</p>" +
+            '<ul class="player-stats">' + p.stats.map((s) => '<li><span class="k">' + esc(s[0]) + '</span><span class="v">' + esc(s[1]) + "</span></li>").join("") + "</ul>" +
+            '<p class="note">' + esc(p.note) + "</p>" +
+            '<div class="btn-row"><button class="btn small" type="button" data-watch="player:' + p.id + '" data-label="' + esc(p.name) + '" data-sub="' + esc(t.name) + " · " + esc(p.role) + '">+ Watchlist</button></div></article>';
+        }).join("");
+      }
+      document.addEventListener("click", (e) => {
+        const w = e.target.closest("button[data-watch]");
+        if (w) {
+          const [type, id] = w.dataset.watch.split(":");
+          toggleWatchlist(type, id, w.dataset.label, w.dataset.sub);
+          return;
+        }
+        const jump = e.target.closest("button[data-h2h-jump]");
+        if (jump) {
+          $("#h2h-a").value = "LOUD";
+          $("#h2h-b").value = jump.dataset.h2hJump === "LOUD" ? "VIT" : jump.dataset.h2hJump;
+          renderH2H();
+          showView("h2h");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      /* ---------- head-to-head ---------- */
+      function fillH2HSelects() {
+        const opts = PLAYOFF_TEAMS.map((c) => '<option value="' + c + '">' + esc(TEAMS[c].name) + "</option>").join("");
+        $("#h2h-a").innerHTML = opts;
+        $("#h2h-b").innerHTML = opts;
+        $("#h2h-a").value = "LOUD";
+        $("#h2h-b").value = "VIT";
+      }
+      function renderH2H() {
+        const A = $("#h2h-a").value, B = $("#h2h-b").value;
+        const out = $("#h2h-out");
+        if (A === B) {
+          out.innerHTML = '<div class="empty"><b>Same team twice</b>Pick two different teams to build the comparison.</div>';
+          return;
+        }
+        const meetings = MATCHES.filter((m) => (m.a === A && m.b === B) || (m.a === B && m.b === A));
+        if (!meetings.length) {
+          out.innerHTML = '<div class="empty"><b>No meeting at Champions 2026</b>' + esc(TEAMS[A].name) + " and " + esc(TEAMS[B].name) + " never crossed paths in Shanghai — there is no series data to compare. Try LOUD vs Team Vitality: they met three times.</div>";
+          return;
+        }
+        let sA = 0, sB = 0, mA = 0, mB = 0, rA = 0, rB = 0;
+        const perMap = {};
+        meetings.forEach((m) => {
+          const [a, b] = seriesScore(m);
+          const mine = m.a === A ? a : b, theirs = m.a === A ? b : a;
+          if (mine > theirs) sA++; else sB++;
+          mA += mine; mB += theirs;
+          m.maps.forEach((mp) => {
+            const ra = m.a === A ? mp[1] : mp[2], rb = m.a === A ? mp[2] : mp[1];
+            rA += ra; rB += rb;
+            if (!perMap[mp[0]]) perMap[mp[0]] = { p: 0, wA: 0 };
+            perMap[mp[0]].p++;
+            if (ra > rb) perMap[mp[0]].wA++;
+          });
+        });
+        const rows = meetings.map((m) => {
+          const [a, b] = seriesScore(m);
+          const winner = a > b ? m.a : m.b;
+          const chips = m.maps.map((mp) => '<span class="map-chip"><b>' + esc(mp[0]) + "</b> " + mp[1] + "–" + mp[2] + "</span>").join("");
+          return '<article class="match"><div class="match-meta"><span class="date">' + esc(m.d) + ' 2026</span><span class="stage-tag' + (m.s === "Playoffs" ? " playoff" : "") + '">' + esc(m.s === "Playoffs" ? (m.round || "Playoffs") : "Group stage") + '</span></div>' +
+            '<div class="match-line"><span class="team-name' + (winner !== m.a ? " loser" : "") + '">' + esc(teamLabel(m.a)) + '</span><span class="series-score">' + a + '<span class="dash">–</span>' + b + '</span><span class="team-name right' + (winner !== m.b ? " loser" : "") + '">' + esc(teamLabel(m.b)) + '</span></div><div class="maps">' + chips + "</div></article>";
+        }).join("");
+        const mapRows = Object.keys(perMap).map((k) => {
+          const s = perMap[k];
+          const pct = Math.round((s.wA / s.p) * 100);
+          return '<div class="mapbar"><span class="mn">' + esc(k) + '</span><span class="track"><span class="fill" style="display:block;width:' + pct + '%"></span></span><span class="mv">' + esc(TEAMS[A].name) + " " + s.wA + "/" + s.p + "</span></div>";
+        }).join("");
+        const veto = (A === "LOUD" && B === "VIT") || (A === "VIT" && B === "LOUD")
+          ? '<div class="card" style="margin-bottom:12px"><h3 style="font-family:Oswald,sans-serif;text-transform:uppercase;margin:0 0 6px;font-size:18px">Veto read — Grand Final, 18 Oct</h3><p class="note" style="margin:0">LOUD picked Summit (won 13–11) and Sunset (won 13–5). Vitality picked Lotus (won 13–8) and Haven — and lost Haven 10–13 on their own pick, which ended the series. Abyss, the decider, never came out. Across three Shanghai meetings the series score finished LOUD 2–1, maps 5–4 LOUD: Vitality’s group-stage sweep did not survive the rematches.</p></div>'
+          : "";
+        out.innerHTML =
+          '<div class="h2h-summary">' +
+          '<div class="big-stat"><div class="n">' + sA + "–" + sB + '</div><div class="t">Series — ' + esc(TEAMS[A].name) + " vs " + esc(TEAMS[B].name) + "</div></div>" +
+          '<div class="big-stat"><div class="n">' + mA + "–" + mB + '</div><div class="t">Maps won</div></div>' +
+          '<div class="big-stat"><div class="n">' + (rA - rB >= 0 ? "+" : "") + (rA - rB) + '</div><div class="t">Round diff — ' + esc(TEAMS[A].name) + "</div></div></div>" +
+          veto +
+          '<div class="card" style="margin-bottom:12px"><h3 style="font-family:Oswald,sans-serif;text-transform:uppercase;margin:0 0 8px;font-size:18px">Map-by-map in this matchup</h3><div class="mapbars">' + mapRows + "</div></div>" +
+          "<h3 style=\"font-family:Oswald,sans-serif;text-transform:uppercase;font-size:18px;margin:16px 0 10px\">Every meeting</h3>" + rows;
+      }
+      $("#h2h-a").addEventListener("change", renderH2H);
+      $("#h2h-b").addEventListener("change", renderH2H);
+
+      /* ---------- GRID stub test ---------- */
+      $("#grid-test").addEventListener("click", async () => {
+        const log = $("#grid-log");
+        const t0 = performance.now();
+        log.textContent = "GridAdapter.fetchSeries('champions-2026') → mode: 'snapshot' …";
+        try {
+          const data = await GridAdapter.fetchSeries("champions-2026");
+          const ms = Math.max(1, Math.round(performance.now() - t0));
+          log.textContent = "✓ Stub answered in " + ms + " ms — source: " + data.source + ", " + data.series.length + " series returned.\nNo GRID credentials configured, so the public snapshot was served. Set mode: 'live' with an endpoint + key and this same call returns live GRID data.";
+        } catch (err) {
+          log.textContent = "GRID request failed: " + err.message;
+        }
+      });
+
+      /* ---------- init ---------- */
+      renderMatches();
+      renderTeams();
+      renderPlayers();
+      fillH2HSelects();
+      renderH2H();
+      syncWatchlistUI();
+    </script>
+  </body>
+</html>
